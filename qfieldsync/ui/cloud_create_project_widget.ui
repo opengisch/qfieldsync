@@ -48,7 +48,7 @@
        <item>
         <widget class="QLabel" name="createCloudInfoLabel">
          <property name="text">
-          <string>A new blank cloud project will be created. The local directory selected should contain all the project-related files within the selected local directory with the project file at its root. Make sure the selected directory contains no more than one QGIS project file.</string>
+          <string>Choose an empty local directory to start a new project or select one containing an existing QGIS project. Keep all project-related files within this directory, with a single QGIS project file at the top level.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>
