@@ -304,9 +304,6 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         self.collaboratorsTable.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.Stretch
         )
-        self.collaboratorsTable.horizontalHeader().setSectionResizeMode(
-            1, QHeaderView.ResizeMode.ResizeToContents
-        )
         self.populate_collaborator_role_combobox(self.collaboratorRoleComboBox)
         self.collaboratorRoleComboBox.setCurrentIndex(
             self.collaboratorRoleComboBox.findData("reader")
@@ -1011,6 +1008,8 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
                 self.on_collaborator_role_changed(project_id, username, role_combobox)
             )
             self.collaboratorsTable.setCellWidget(row_idx, 1, role_combobox)
+
+        self.collaboratorsTable.resizeColumnToContents(1)
 
     @closure
     def on_collaborator_role_changed(
