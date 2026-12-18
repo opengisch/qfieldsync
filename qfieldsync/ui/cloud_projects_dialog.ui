@@ -675,6 +675,27 @@
           </attribute>
           <layout class="QVBoxLayout" name="collaboratorsTabLayout">
            <item>
+            <layout class="QHBoxLayout" name="addCollaboratorLayout">
+             <item>
+              <widget class="QLineEdit" name="collaboratorUsernameLineEdit">
+               <property name="placeholderText">
+                <string>Username or team</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QComboBox" name="collaboratorRoleComboBox"/>
+             </item>
+             <item>
+              <widget class="QPushButton" name="addCollaboratorButton">
+               <property name="text">
+                <string>Add</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item>
             <widget class="QTableWidget" name="collaboratorsTable">
              <property name="editTriggers">
               <set>QAbstractItemView::NoEditTriggers</set>
@@ -699,27 +720,6 @@
               </property>
              </column>
             </widget>
-           </item>
-           <item>
-            <layout class="QHBoxLayout" name="addCollaboratorLayout">
-             <item>
-              <widget class="QLineEdit" name="collaboratorUsernameLineEdit">
-               <property name="placeholderText">
-                <string>Username or team</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QComboBox" name="collaboratorRoleComboBox"/>
-             </item>
-             <item>
-              <widget class="QPushButton" name="addCollaboratorButton">
-               <property name="text">
-                <string>Add</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
            </item>
           </layout>
          </widget>
