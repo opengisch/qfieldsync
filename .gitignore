@@ -167,6 +167,7 @@ fabric.properties
 qfield-sync.*.zip
 qfieldsync/resources_rc.py
 
+.mypy_cache
 .vscode/**
 .qt_for_python/**
 
