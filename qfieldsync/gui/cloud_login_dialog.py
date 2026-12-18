@@ -272,7 +272,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             button: button to apply the style to.
 
         """
-        theme = style_data.get(extract_theme_from_qgis_settings())
+        theme = style_data.get(extract_theme_from_qgis_settings(), {})
         button.setStyleSheet(
             """
             background-color: {color_fill};
@@ -288,10 +288,11 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
 
         # download svg logo and apply it to button
         icon_url = theme.get("logo")
-        icon_reply = self.network_manager.get_remote_resource(icon_url)
-        icon_reply.finished.connect(
-            partial(self.on_get_svg_logo_reply_finished, icon_reply, button)
-        )
+        if icon_url:
+            icon_reply = self.network_manager.get_remote_resource(icon_url)
+            icon_reply.finished.connect(
+                partial(self.on_get_svg_logo_reply_finished, icon_reply, button)
+            )
 
     def on_get_svg_logo_reply_finished(self, reply, button: QPushButton) -> None:
         if reply.error() != QNetworkReply.NetworkError.NoError:
