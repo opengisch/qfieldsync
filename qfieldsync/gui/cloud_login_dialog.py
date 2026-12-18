@@ -272,7 +272,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             button: button to apply the style to.
 
         """
-        theme = style_data.get(extract_theme_from_qgis_settings())
+        theme = style_data.get(extract_theme_from_qgis_settings(), {})
         button.setStyleSheet(
             """
             background-color: {color_fill};
