@@ -33,9 +33,9 @@ from qgis.PyQt.QtCore import (
     QUrl,
     pyqtSignal,
 )
-from qgis.PyQt.QtNetwork import QNetworkReply
+from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 
-from qfieldsync.core.cloud_api import CloudNetworkAccessManager
+from qfieldsync.core.cloud_api import HTTP_400, CloudNetworkAccessManager
 from qfieldsync.core.cloud_project import CloudProject, ProjectFile, ProjectFileCheckout
 from qfieldsync.core.errors import QFieldSyncError
 from qfieldsync.utils.file_utils import mkdir, rmtree_onedrive_safe
@@ -233,8 +233,14 @@ class CloudTransferrer(QObject):
         self.localized_datasets_upload_progress.emit(fraction)
 
     def _on_throttled_localized_datasets_upload_error(
-        self, _filename: str, _error: str
+        self, filename: str, _error: str
     ) -> None:
+        # keep uploading the rest of the files
+        if self.throttled_uploader_for_localized_datasets.transfers[
+            filename
+        ].is_rejected:
+            return
+
         self.throttled_uploader_for_localized_datasets.abort()
 
     def _on_throttled_localized_datasets_upload_finished(self) -> None:
@@ -247,7 +253,11 @@ class CloudTransferrer(QObject):
         fraction = min(bytes_transferred / max(self.total_upload_bytes, 1), 1)
         self.upload_progress.emit(fraction)
 
-    def _on_throttled_upload_error(self, _filename: str, _error: str) -> None:
+    def _on_throttled_upload_error(self, filename: str, _error: str) -> None:
+        # keep uploading the rest of the files
+        if self.throttled_uploader.transfers[filename].is_rejected:
+            return
+
         self.throttled_uploader.abort()
 
     def _on_throttled_upload_finished(self) -> None:
@@ -540,14 +550,14 @@ class FileTransfer(QObject):
                     params = {}
 
                 reply = self.network_manager.cloud_get(
-                    f"files/{self.cloud_project.id}/{self.filename}/",
+                    ["files", self.cloud_project.id, self.filename],
                     local_filename=str(self.fs_filename),
                     params=params,
                     skip_cache=True,
                 )
         elif self.transfer_type == FileTransfer.TransferType.UPLOAD:
             reply = self.network_manager.cloud_upload_files(
-                "files/" + self.cloud_project.id + "/" + self.filename,
+                ["files", self.cloud_project.id, self.filename],
                 filenames=[str(self.fs_filename)],
             )
         elif self.transfer_type == FileTransfer.TransferType.DELETE:
@@ -564,7 +574,7 @@ class FileTransfer(QObject):
                 return
 
             reply = self.network_manager.delete_file(
-                self.cloud_project.id + "/" + self.filename + "/"
+                self.cloud_project.id, self.filename
             )
         else:
             raise NotImplementedError()
@@ -671,6 +681,18 @@ class FileTransfer(QObject):
             self.error is not None
             or self.last_reply.error() != QNetworkReply.NetworkError.NoError
         )
+
+    @property
+    def is_rejected(self) -> bool:
+        """Whether the server rejected the file, e.g. invalid filename."""
+        if not self.replies:
+            return False
+
+        http_code = self.last_reply.attribute(
+            QNetworkRequest.Attribute.HttpStatusCodeAttribute
+        )
+
+        return http_code == HTTP_400
 
 
 class ThrottledFileTransferrer(QObject):

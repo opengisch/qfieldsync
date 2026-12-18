@@ -635,8 +635,8 @@ class CloudNetworkAccessManager(QObject):
         """Download file from external URL"""
         return self.cloud_get(url, local_filename=local_filename)
 
-    def delete_file(self, filename: str) -> QNetworkReply:
-        return self.cloud_delete("files/" + filename)
+    def delete_file(self, project_id: str, filename: str) -> QNetworkReply:
+        return self.cloud_delete(["files", project_id, filename])
 
     def set_token(self, token: str, update_auth: bool = False) -> None:
         """Sets QFieldCloud authentication token to be used by all the following requests. Set to empty string to disable token authentication."""
