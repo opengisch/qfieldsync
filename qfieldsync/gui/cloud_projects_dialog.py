@@ -659,7 +659,7 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         )
         reply.finished.connect(lambda: self.launch())
 
-    def select_local_dir(self) -> Optional[str]:
+    def select_local_dir(self, is_cloudifying: bool = False) -> Optional[str]:  # noqa: PLR0912
         """
         ```
             if there is saved location for this project id #
@@ -703,18 +703,32 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
                 if local_dir == "":
                     return None
 
+                if is_cloudifying:
+                    no_project_status_feedback = LocalDirFeedback.Success
+                    single_project_status_feedback = LocalDirFeedback.Error
+                else:
+                    no_project_status_feedback = LocalDirFeedback.Warning
+                    single_project_status_feedback = LocalDirFeedback.Success
+
                 feedback, feedback_msg = local_dir_feedback(
-                    local_dir, no_project_status=LocalDirFeedback.Warning
+                    local_dir,
+                    no_project_status=no_project_status_feedback,
+                    single_project_status=single_project_status_feedback,
+                    is_cloudifying=is_cloudifying,
                 )
 
                 # all is good, we can continue
-                if feedback in (LocalDirFeedback.Success, LocalDirFeedback.Warning):
+                if feedback == LocalDirFeedback.Success:
+                    break
+
+                if feedback == LocalDirFeedback.Warning:
+                    title = self.tr("Local QFieldSync directory warning")
+                    QMessageBox.critical(self, title, feedback_msg)
                     break
 
                 if feedback == LocalDirFeedback.Error:
-                    title = self.tr("Cannot upload local QFieldSync directory")
+                    title = self.tr("Cannot use local QFieldSync directory")
                     QMessageBox.critical(self, title, feedback_msg)
-                    break
 
                 local_dir = None
                 continue

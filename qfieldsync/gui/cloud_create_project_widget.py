@@ -347,9 +347,16 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         return to_cloud_title(project_name)
 
     def set_dirname(self, dirname: str):
+        if self.cloudifyRadioButton.isChecked():
+            single_project_status_feedback = LocalDirFeedback.Error
+        else:
+            single_project_status_feedback = LocalDirFeedback.Success
+
         feedback, feedback_msg = local_dir_feedback(
             dirname,
             no_path_status=LocalDirFeedback.Warning,
+            single_project_status=single_project_status_feedback,
+            is_cloudifying=self.cloudifyRadioButton.isChecked(),
         )
 
         self.localDirFeedbackLabel.setText(feedback_msg)
@@ -430,7 +437,9 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
             self.create_empty_cloud_project()
 
     def on_local_dir_button_clicked(self):
-        dirname = self.cloud_projects_dialog.select_local_dir()
+        dirname = self.cloud_projects_dialog.select_local_dir(
+            self.cloudifyRadioButton.isChecked()
+        )
 
         if dirname:
             self.set_dirname(dirname)
