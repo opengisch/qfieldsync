@@ -143,6 +143,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         self.cloudifyCheckBox.setChecked(False)
         self.cloudifyCheckBox.setEnabled(
             not self.network_manager.projects_cache.is_currently_open_project_cloud_local
+            and len(self.project.mapLayers()) > 0
         )
         self.on_cloudify_checkbox_clicked()
 
