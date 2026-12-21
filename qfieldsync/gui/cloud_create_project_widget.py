@@ -24,20 +24,23 @@ import os
 from pathlib import Path
 
 from libqfieldsync.layer import LayerSource
-from qgis.core import QgsApplication, QgsProject
+from libqfieldsync.utils.qgis import get_qgis_files_within_dir
+from qgis.core import Qgis, QgsApplication, QgsProject
 from qgis.gui import QgisInterface
-from qgis.PyQt.QtCore import QDir, QRegularExpression, QUrl, pyqtSignal
+from qgis.PyQt.QtCore import QDir, QRegularExpression, Qt, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QIcon, QRegularExpressionValidator
 from qgis.PyQt.QtWidgets import (
     QAction,
     QApplication,
     QMenu,
+    QMessageBox,
     QToolButton,
     QWidget,
 )
 from qgis.PyQt.uic import loadUiType
 
 from qfieldsync.core.cloud_api import CloudNetworkAccessManager, QfcError
+from qfieldsync.core.cloud_converter import CloudConverter
 from qfieldsync.core.cloud_project import CloudProject, ProjectType
 from qfieldsync.core.preferences import Preferences
 from qfieldsync.gui.cloud_login_dialog import CloudLoginDialog
@@ -86,6 +89,12 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         self.nextButton.clicked.connect(self.on_next_button_clicked)
         self.backButton.clicked.connect(self.on_back_button_clicked)
         self.createButton.clicked.connect(self.on_create_button_clicked)
+
+        self.createCloudRadioButton.clicked.connect(
+            self.on_create_cloud_radio_button_clicked
+        )
+        self.cloudifyRadioButton.clicked.connect(self.on_cloudify_radio_button_clicked)
+
         self.localDirButton.clicked.connect(self.on_local_dir_button_clicked)
         self.localDirLineEdit.textChanged.connect(
             self.on_dirname_line_edit_text_changed
@@ -133,6 +142,24 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
     def restart(self) -> None:
         self.stackedWidget.setCurrentWidget(self.newProjectInformationPage)
 
+        self.cloudifyWriteOnlineLayersCheckBox.setChecked(True)
+        self.cloudifyRadioButton.setEnabled(
+            not self.network_manager.projects_cache.is_currently_open_project_cloud_local
+        )
+
+        self.createCloudRadioButton.setChecked(True)
+        self.on_create_cloud_radio_button_clicked()
+
+    def on_create_cloud_radio_button_clicked(self) -> None:
+        self.createCloudInfoLabel.setEnabled(True)
+        self.cloudifyInfoLabel.setEnabled(False)
+        self.cloudifyWriteOnlineLayersCheckBox.setEnabled(False)
+
+    def on_cloudify_radio_button_clicked(self) -> None:
+        self.createCloudInfoLabel.setEnabled(False)
+        self.cloudifyInfoLabel.setEnabled(True)
+        self.cloudifyWriteOnlineLayersCheckBox.setEnabled(True)
+
     def on_next_button_clicked(self) -> None:
         """Navigates from introduction page to project details."""
         self.setup_project_details_page()
@@ -143,6 +170,13 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
 
     def on_cancel_button_clicked(self) -> None:
         self.canceled.emit()
+
+    def on_show_warning(self, _, message):
+        self.iface.messageBar().pushMessage(message, Qgis.MessageLevel.Warning, 0)
+
+    def on_update_total_progressbar(self, current, layer_count, _message):
+        self.convertProgressBar.setMaximum(layer_count)
+        self.convertProgressBar.setValue(current)
 
     def setup_project_details_page(self) -> None:
         """Initializes values on projectDetailsPage."""
@@ -157,7 +191,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
 
         self.refresh_project_owners()
 
-        if self.project.fileName():
+        if self.createCloudRadioButton.isChecked() and self.project.fileName():
             default_dir = str(Path(self.project.fileName()).parent)
         else:
             default_dir = ""
@@ -167,6 +201,58 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
 
     def get_cloud_project_name(self) -> str:
         return self.projectNameLineEdit.text()
+
+    def cloudify_project(self):
+        for cloud_project in self.network_manager.projects_cache.projects:
+            if cloud_project.name == self.get_cloud_project_name():
+                QMessageBox.warning(
+                    None,
+                    self.tr("Warning"),
+                    self.tr(
+                        "The project name is already present in your QFieldCloud repository, please pick a different name."
+                    ),
+                )
+                return
+
+        if get_qgis_files_within_dir(self.localDirLineEdit.text()):
+            QMessageBox.warning(
+                None,
+                self.tr("Warning"),
+                self.tr(
+                    "The export directory already contains a project file, please pick a different directory."
+                ),
+            )
+            return
+
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+
+        self.stackedWidget.setCurrentWidget(self.progressPage)
+        self.convertProgressBar.setVisible(True)
+        self.convertLabel.setVisible(True)
+        self.uploadLabel.setText(self.tr("Uploading project"))
+
+        cloud_converter = CloudConverter(
+            self.project,
+            self.localDirLineEdit.text(),
+            self.cloudifyWriteOnlineLayersCheckBox.isChecked(),
+        )
+
+        cloud_converter.warning.connect(self.on_show_warning)
+        cloud_converter.total_progress_updated.connect(self.on_update_total_progressbar)
+
+        try:
+            cloud_converter.convert()
+        except Exception:
+            QApplication.restoreOverrideCursor()
+            critical_message = self.tr(
+                "The project could not be converted into the export directory."
+            )
+            self.iface.messageBar().pushMessage(
+                critical_message, Qgis.MessageLevel.Critical, 0
+            )
+            return
+
+        self.create_cloud_project()
 
     def create_empty_cloud_project(self):
         self.convertProgressBar.setVisible(False)
@@ -326,8 +412,22 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         self.refresh_project_owners()
 
     def on_create_button_clicked(self):
-        self.infoLabel.setText(self.createCloudInfoLabel.text())
-        self.create_empty_cloud_project()
+        if self.cloudifyRadioButton.isChecked():
+            if not self.localDirLineEdit.text():
+                QMessageBox.warning(
+                    None,
+                    self.tr("Warning"),
+                    self.tr(
+                        "An export directory must be provided when converting a project."
+                    ),
+                )
+                return
+
+            self.infoLabel.setText(self.cloudifyInfoLabel.text())
+            self.cloudify_project()
+        elif self.createCloudRadioButton.isChecked():
+            self.infoLabel.setText(self.createCloudInfoLabel.text())
+            self.create_empty_cloud_project()
 
     def on_local_dir_button_clicked(self):
         dirname = self.cloud_projects_dialog.select_local_dir()
