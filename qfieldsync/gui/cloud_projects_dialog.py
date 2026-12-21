@@ -659,7 +659,7 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         )
         reply.finished.connect(lambda: self.launch())
 
-    def select_local_dir(self) -> Optional[str]:  # noqa: PLR0912
+    def select_local_dir(self) -> Optional[str]:
         """
         ```
             if there is saved location for this project id #
@@ -706,16 +706,14 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
                 feedback, feedback_msg = local_dir_feedback(
                     local_dir, no_project_status=LocalDirFeedback.Warning
                 )
-                title = self.tr("Cannot upload local QFieldSync directory")
 
                 # all is good, we can continue
-                if feedback == LocalDirFeedback.Success:
+                if feedback in (LocalDirFeedback.Success, LocalDirFeedback.Warning):
                     break
 
                 if feedback == LocalDirFeedback.Error:
+                    title = self.tr("Cannot upload local QFieldSync directory")
                     QMessageBox.critical(self, title, feedback_msg)
-                elif feedback == LocalDirFeedback.Warning:
-                    QMessageBox.warning(self, title, feedback_msg)
                     break
 
                 local_dir = None
