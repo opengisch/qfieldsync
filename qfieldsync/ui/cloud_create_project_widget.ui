@@ -37,7 +37,7 @@
         <widget class="QGroupBox" name="createCloudGroupBox">
          <layout class="QVBoxLayout" name="verticalLayout_5">
           <item>
-           <widget class="QRadioButton" name="createCloudRadioButton">
+           <widget class="QLabel" name="createCloudTitleLabel">
             <property name="font">
              <font>
               <bold>true</bold>
@@ -51,7 +51,7 @@
           <item>
            <widget class="QLabel" name="createCloudInfoLabel">
             <property name="text">
-             <string>Choose an empty local directory to start a new project or select one containing an existing QGIS project. Keep all project-related files within this directory, with a single QGIS project file at the top level.</string>
+             <string/>
             </property>
             <property name="wordWrap">
              <bool>true</bool>
@@ -65,30 +65,9 @@
            </widget>
           </item>
           <item>
-           <widget class="QRadioButton" name="cloudifyRadioButton">
-            <property name="font">
-             <font>
-              <bold>true</bold>
-             </font>
-            </property>
+           <widget class="QCheckBox" name="cloudifyCheckBox">
             <property name="text">
-             <string>Convert the currently open project</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="cloudifyInfoLabel">
-            <property name="text">
-             <string>A new QFieldCloud-compatible project is created from the currently opened QGIS project. In order to do so, datasets will be copied into an export directory that will act as your local mirror. Vector datasets missing a primary key will be converted to geopackage format to facilitate data synchronization from multiple devices while other dataset types will be copied to the new project location.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="openExternalLinks">
-             <bool>false</bool>
-            </property>
-            <property name="textInteractionFlags">
-             <set>Qt::NoTextInteraction</set>
+             <string>Convert the currently opened project</string>
             </property>
            </widget>
           </item>

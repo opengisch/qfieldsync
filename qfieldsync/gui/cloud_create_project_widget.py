@@ -90,10 +90,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         self.backButton.clicked.connect(self.on_back_button_clicked)
         self.createButton.clicked.connect(self.on_create_button_clicked)
 
-        self.createCloudRadioButton.clicked.connect(
-            self.on_create_cloud_radio_button_clicked
-        )
-        self.cloudifyRadioButton.clicked.connect(self.on_cloudify_radio_button_clicked)
+        self.cloudifyCheckBox.clicked.connect(self.on_cloudify_checkbox_clicked)
 
         self.localDirButton.clicked.connect(self.on_local_dir_button_clicked)
         self.localDirLineEdit.textChanged.connect(
@@ -143,22 +140,27 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         self.stackedWidget.setCurrentWidget(self.newProjectInformationPage)
 
         self.cloudifyWriteOnlineLayersCheckBox.setChecked(True)
-        self.cloudifyRadioButton.setEnabled(
+        self.cloudifyCheckBox.setChecked(False)
+        self.cloudifyCheckBox.setEnabled(
             not self.network_manager.projects_cache.is_currently_open_project_cloud_local
         )
+        self.on_cloudify_checkbox_clicked()
 
-        self.createCloudRadioButton.setChecked(True)
-        self.on_create_cloud_radio_button_clicked()
-
-    def on_create_cloud_radio_button_clicked(self) -> None:
-        self.createCloudInfoLabel.setEnabled(True)
-        self.cloudifyInfoLabel.setEnabled(False)
-        self.cloudifyWriteOnlineLayersCheckBox.setEnabled(False)
-
-    def on_cloudify_radio_button_clicked(self) -> None:
-        self.createCloudInfoLabel.setEnabled(False)
-        self.cloudifyInfoLabel.setEnabled(True)
-        self.cloudifyWriteOnlineLayersCheckBox.setEnabled(True)
+    def on_cloudify_checkbox_clicked(self) -> None:
+        if self.cloudifyCheckBox.isChecked():
+            self.createCloudInfoLabel.setText(
+                self.tr(
+                    "A new cloud project will be created from the currently opened project. A QGIS project file and file-based datasets will be copied into the chosen empty local directory in the next screen. Vector datasets missing a primary key will be converted to Geopackage format to facilitate synchronization and collaboration."
+                )
+            )
+            self.cloudifyWriteOnlineLayersCheckBox.setEnabled(True)
+        else:
+            self.createCloudInfoLabel.setText(
+                self.tr(
+                    "A new cloud project will be created. The chosen local directory in the next screen can be empty to start a new project or can contain an existing project manually configured. Keep all project-related files within this directory, with a single QGIS project file at the top level."
+                )
+            )
+            self.cloudifyWriteOnlineLayersCheckBox.setEnabled(False)
 
     def on_next_button_clicked(self) -> None:
         """Navigates from introduction page to project details."""
@@ -191,7 +193,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
 
         self.refresh_project_owners()
 
-        if self.createCloudRadioButton.isChecked() and self.project.fileName():
+        if not self.cloudifyCheckBox.isChecked() and self.project.fileName():
             default_dir = str(Path(self.project.fileName()).parent)
         else:
             default_dir = ""
@@ -336,7 +338,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         return to_cloud_title(project_name)
 
     def set_dirname(self, dirname: str):
-        if self.cloudifyRadioButton.isChecked():
+        if self.cloudifyCheckBox.isChecked():
             single_project_status_feedback = LocalDirFeedback.Error
         else:
             single_project_status_feedback = LocalDirFeedback.Success
@@ -345,7 +347,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
             dirname,
             no_path_status=LocalDirFeedback.Warning,
             single_project_status=single_project_status_feedback,
-            is_cloudifying=self.cloudifyRadioButton.isChecked(),
+            is_cloudifying=self.cloudifyCheckBox.isChecked(),
         )
 
         self.localDirFeedbackLabel.setText(feedback_msg)
@@ -423,7 +425,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
                 )
                 return
 
-        if self.cloudifyRadioButton.isChecked():
+        if self.cloudifyCheckBox.isChecked():
             if not self.localDirLineEdit.text():
                 QMessageBox.warning(
                     None,
@@ -434,15 +436,15 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
                 )
                 return
 
-            self.infoLabel.setText(self.cloudifyInfoLabel.text())
+            self.infoLabel.setText(self.createCloudInfoLabel.text())
             self.cloudify_project()
-        elif self.createCloudRadioButton.isChecked():
+        else:
             self.infoLabel.setText(self.createCloudInfoLabel.text())
             self.create_empty_cloud_project()
 
     def on_local_dir_button_clicked(self):
         dirname = self.cloud_projects_dialog.select_local_dir(
-            self.cloudifyRadioButton.isChecked()
+            self.cloudifyCheckBox.isChecked()
         )
 
         if dirname:
