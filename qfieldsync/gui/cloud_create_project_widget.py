@@ -203,17 +203,6 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         return self.projectNameLineEdit.text()
 
     def cloudify_project(self):
-        for cloud_project in self.network_manager.projects_cache.projects:
-            if cloud_project.name == self.get_cloud_project_name():
-                QMessageBox.warning(
-                    None,
-                    self.tr("Warning"),
-                    self.tr(
-                        "The project name is already present in your QFieldCloud repository, please pick a different name."
-                    ),
-                )
-                return
-
         if get_qgis_files_within_dir(self.localDirLineEdit.text()):
             QMessageBox.warning(
                 None,
@@ -419,6 +408,21 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         self.refresh_project_owners()
 
     def on_create_button_clicked(self):
+        for cloud_project in self.network_manager.projects_cache.projects:
+            if (
+                cloud_project.name.lower() == self.get_cloud_project_name().lower()
+                and cloud_project.owner.lower()
+                == self.projectOwnerComboBox.currentText()
+            ):
+                QMessageBox.warning(
+                    None,
+                    self.tr("Warning"),
+                    self.tr(
+                        "The project name is already present in your QFieldCloud repository, please pick a different name."
+                    ),
+                )
+                return
+
         if self.cloudifyRadioButton.isChecked():
             if not self.localDirLineEdit.text():
                 QMessageBox.warning(
