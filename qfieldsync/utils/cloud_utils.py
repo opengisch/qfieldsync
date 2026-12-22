@@ -60,6 +60,7 @@ def local_dir_feedback(  # noqa: PLR0913, PLR0911
     single_project_status: LocalDirFeedback = LocalDirFeedback.Success,
     multiple_projects_status: LocalDirFeedback = LocalDirFeedback.Error,
     relative_status: LocalDirFeedback = LocalDirFeedback.Error,
+    is_cloudifying: bool = False,
 ) -> tuple[LocalDirFeedback, str]:
     dummy = QObject()
     if not local_dir:
@@ -82,7 +83,7 @@ def local_dir_feedback(  # noqa: PLR0913, PLR0911
         message = dummy.tr("The entered path does not contain a QGIS project file yet.")
         status = no_project_status
 
-        if single_project_status == LocalDirFeedback.Success:
+        if single_project_status == LocalDirFeedback.Success and not is_cloudifying:
             message += " "
             message += dummy.tr("You can always add one later.")
 
