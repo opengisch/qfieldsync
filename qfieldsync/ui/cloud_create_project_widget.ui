@@ -67,14 +67,14 @@
           <item>
            <widget class="QCheckBox" name="cloudifyCheckBox">
             <property name="text">
-             <string>Convert the currently opened project</string>
+             <string>Create a consolidated copy of the current project</string>
             </property>
            </widget>
           </item>
           <item>
            <widget class="QCheckBox" name="cloudifyWriteOnlineLayersCheckBox">
             <property name="text">
-             <string>Write online layers (PostGIS, WFS, OAPIF, AFS, etc.) to geopackages</string>
+             <string>Write online layers (PostGIS, WFS, OAPIF, AFS, etc.) to Geopackages</string>
             </property>
            </widget>
           </item>
