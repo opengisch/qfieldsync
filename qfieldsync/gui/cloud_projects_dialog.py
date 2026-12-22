@@ -66,7 +66,9 @@ from qgis.utils import iface
 
 from qfieldsync.core.cloud_api import CloudNetworkAccessManager, QfcError
 from qfieldsync.core.cloud_project import (
+    PROJECT_COLLABORATOR_ROLE_NAMES,
     CloudProject,
+    ProjectCollaboratorRole,
     ProjectFile,
     ProjectFileCheckout,
     ProjectType,
@@ -306,7 +308,7 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         )
         self.populate_collaborator_role_combobox(self.collaboratorRoleComboBox)
         self.collaboratorRoleComboBox.setCurrentIndex(
-            self.collaboratorRoleComboBox.findData("reader")
+            self.collaboratorRoleComboBox.findData(ProjectCollaboratorRole.READER.value)
         )
         self.addCollaboratorButton.clicked.connect(
             lambda: self.on_add_collaborator_button_clicked()
@@ -960,11 +962,8 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
             self.refresh_collaborators()
 
     def populate_collaborator_role_combobox(self, combobox: QComboBox) -> None:
-        combobox.addItem(self.tr("Admin"), "admin")
-        combobox.addItem(self.tr("Manager"), "manager")
-        combobox.addItem(self.tr("Editor"), "editor")
-        combobox.addItem(self.tr("Reporter"), "reporter")
-        combobox.addItem(self.tr("Reader"), "reader")
+        for role, label in PROJECT_COLLABORATOR_ROLE_NAMES.items():
+            combobox.addItem(label, role.value)
 
     def refresh_collaborators(self) -> None:
         assert self.current_cloud_project
