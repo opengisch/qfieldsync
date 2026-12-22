@@ -208,14 +208,49 @@
              </property>
             </widget>
            </item>
+           <item row="3" column="1">
+            <widget class="QgsSpinBox" name="imageCompressionQuality">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+               <horstretch>1</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="suffix">
+              <string> %</string>
+             </property>
+             <property name="minimum">
+              <number>0</number>
+             </property>
+             <property name="maximum">
+              <number>100</number>
+             </property>
+             <property name="value">
+              <number>0</number>
+             </property>
+             <property name="showClearButton">
+              <bool>true</bool>
+             </property>
+             <property name="clearValue">
+              <bool>false</bool>
+             </property>
+            </widget>
+           </item>
            <item row="3" column="0">
+            <widget class="QLabel" name="imageCompressionQualityLabel">
+             <property name="text">
+              <string>JPEG compression quality of image attachments</string>
+             </property>
+            </widget>
+           </item>
+           <item row="4" column="0">
             <widget class="QLabel" name="customizeImageStampingLabel">
              <property name="text">
               <string>Customize image stamping details</string>
              </property>
             </widget>
            </item>
-           <item row="3" column="1">
+           <item row="4" column="1">
             <widget class="QPushButton" name="customizeImageStampingButton">
              <property name="text">
               <string>Settings</string>
@@ -661,6 +696,7 @@ to fill forms, with constraints guiding the process along.</string>
   <tabstop>scrollArea</tabstop>
   <tabstop>exportTypeTabs</tabstop>
   <tabstop>maximumImageWidthHeight</tabstop>
+  <tabstop>imageCompressionQuality</tabstop>
   <tabstop>areaOfInterestBaseMapGroupBox</tabstop>
   <tabstop>onlyOfflineCopyFeaturesInAoi</tabstop>
   <tabstop>createBaseMapGroupBox</tabstop>
