@@ -151,7 +151,7 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         if self.cloudifyCheckBox.isChecked():
             self.createCloudInfoLabel.setText(
                 self.tr(
-                    "A new cloud project will be created from the currently opened project. A QGIS project file and file-based datasets will be copied into the chosen empty local directory in the next screen. Vector datasets missing a primary key will be converted to Geopackage format to facilitate synchronization and collaboration."
+                    "A new cloud project will be created from the currently opened project. A QGIS project file and file-based datasets will be copied into the chosen empty local directory in the next screen. Vector datasets missing a primary key will be converted to GeoPackage format to facilitate synchronization and collaboration."
                 )
             )
             self.cloudifyWriteOnlineLayersCheckBox.setEnabled(True)

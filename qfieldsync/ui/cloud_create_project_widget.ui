@@ -74,7 +74,7 @@
           <item>
            <widget class="QCheckBox" name="cloudifyWriteOnlineLayersCheckBox">
             <property name="text">
-             <string>Write online layers (PostGIS, WFS, OAPIF, AFS, etc.) to Geopackages</string>
+             <string>Write online layers (PostGIS, WFS, OAPIF, AFS, etc.) to GeoPackages</string>
             </property>
            </widget>
           </item>
