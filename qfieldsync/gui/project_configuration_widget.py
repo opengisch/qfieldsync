@@ -369,6 +369,13 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
             self.__project_configuration.maximum_image_width_height
         )
 
+        self.imageCompressionQuality.setClearValueMode(
+            QgsSpinBox.ClearValueMode.CustomValue, self.tr("No compression")
+        )
+        self.imageCompressionQuality.setValue(
+            self.__project_configuration.image_compression_quality
+        )
+
         tiles_size_index = self.baseMapTileSizeComboBox.findText(
             str(self.__project_configuration.base_map_tile_size)
         )
@@ -514,6 +521,10 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
 
         self.__project_configuration.maximum_image_width_height = (
             self.maximumImageWidthHeight.value()
+        )
+
+        self.__project_configuration.image_compression_quality = (
+            self.imageCompressionQuality.value()
         )
 
         self.__project_configuration.offline_copy_only_aoi = (
