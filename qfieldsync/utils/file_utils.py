@@ -301,6 +301,36 @@ def rmtree_onedrive_safe(
     )
 
 
+def estimate_jpeg_size(width: int, height: int, quality: int) -> int:
+    """
+    Estimate the upper file size in bytes of a JPEG photo.
+
+    The bits per pixel values were measured on detailed phone and camera photos.
+    """
+    bits_per_pixel = [
+        (1, 0.2),
+        (10, 0.4),
+        (20, 0.6),
+        (30, 0.8),
+        (40, 1.0),
+        (50, 1.1),
+        (60, 1.3),
+        (70, 1.6),
+        (80, 2.0),
+        (90, 2.8),
+        (95, 3.8),
+        (100, 6.6),
+    ]
+    quality = max(1, min(quality, 100))
+
+    for (q0, bpp0), (q1, bpp1) in zip(bits_per_pixel, bits_per_pixel[1:]):
+        if quality <= q1:
+            bpp = bpp0 + (bpp1 - bpp0) * (quality - q0) / (q1 - q0)
+            break
+
+    return int(width * height * bpp / 8)
+
+
 def filesizeformat10(bytes_: int) -> str:
     """
     Format the value like a 'human-readable' file size (i.e. 13 KB, 4.1 MB,

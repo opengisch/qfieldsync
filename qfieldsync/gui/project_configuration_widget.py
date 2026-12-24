@@ -59,6 +59,7 @@ from qfieldsync.gui.map_overlay_configuration_widget import (
     MapOverlayConfigurationWidget,
 )
 from qfieldsync.gui.mapthemes_config_widget import MapThemesConfigWidget
+from qfieldsync.utils.file_utils import estimate_jpeg_size, filesizeformat10
 
 WidgetUi, _ = loadUiType(
     os.path.join(os.path.dirname(__file__), "../ui/project_configuration_widget.ui")
@@ -376,6 +377,14 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
             self.__project_configuration.image_compression_quality
         )
 
+        self.maximumImageWidthHeight.valueChanged.connect(
+            self._update_image_size_estimate
+        )
+        self.imageCompressionQuality.valueChanged.connect(
+            self._update_image_size_estimate
+        )
+        self._update_image_size_estimate()
+
         tiles_size_index = self.baseMapTileSizeComboBox.findText(
             str(self.__project_configuration.base_map_tile_size)
         )
@@ -616,6 +625,18 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
 
     def _on_force_auto_push_clicked(self, checked):
         self.forceAutoPushInterval.setEnabled(checked)
+
+    def _update_image_size_estimate(self):
+        max_size = self.maximumImageWidthHeight.value()
+        # QField saves resized images with a quality of 90 when no compression is set
+        quality = self.imageCompressionQuality.value() or 90
+
+        self.imageSizeEstimateLabel.setVisible(max_size > 0)
+        self.imageSizeEstimateLabel.setText(
+            self.tr(
+                "Based on your settings, still images will weigh up to around {}"
+            ).format(filesizeformat10(estimate_jpeg_size(max_size, max_size, quality)))
+        )
 
     def _on_base_map_type_changed(self):
         self.baseMapLayerLabel.setVisible(self.singleLayerRadioButton.isChecked())
