@@ -56,7 +56,11 @@ from qgis.PyQt.QtNetwork import (
     QNetworkRequest,
 )
 
-from qfieldsync.core.cloud_project import CloudProject, ProjectType
+from qfieldsync.core.cloud_project import (
+    CloudProject,
+    ProjectCollaboratorRole,
+    ProjectType,
+)
 from qfieldsync.core.preferences import Preferences
 from qfieldsync.utils.qt_utils import strip_html
 
@@ -613,6 +617,34 @@ class CloudNetworkAccessManager(QObject):
         """Delete an existing QFieldCloud project"""
         return self.cloud_delete(["projects", project_id])
 
+    def get_project_collaborators(self, project_id: str) -> QNetworkReply:
+        """Get the collaborators of a QFieldCloud project"""
+        return self.cloud_get(["collaborators", project_id])
+
+    def add_project_collaborator(
+        self, project_id: str, username: str, role: ProjectCollaboratorRole
+    ) -> QNetworkReply:
+        """Add a user or team as collaborator to a QFieldCloud project"""
+        return self.cloud_post(
+            ["collaborators", project_id],
+            {
+                "collaborator": username,
+                "role": role.value,
+            },
+        )
+
+    def update_project_collaborator(
+        self, project_id: str, username: str, role: ProjectCollaboratorRole
+    ) -> QNetworkReply:
+        """Update the role of a QFieldCloud project collaborator"""
+        return self.cloud_put(
+            ["collaborators", project_id, username],
+            {
+                "collaborator": username,
+                "role": role.value,
+            },
+        )
+
     def get_user_organizations(self, username: str) -> QNetworkReply:
         """Gets the available projects for the owner dropdown menu"""
         return self.cloud_get(["users", username, "organizations"])
@@ -815,7 +847,7 @@ class CloudNetworkAccessManager(QObject):
 
         return reply
 
-    def cloud_put(  # dead: disable
+    def cloud_put(
         self, uri: Union[str, list[str]], payload: Optional[dict] = None
     ) -> QNetworkReply:
         url = self._prepare_uri(uri)

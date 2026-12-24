@@ -45,6 +45,7 @@ from qgis.PyQt.QtNetwork import QNetworkReply
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QAction,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -55,6 +56,7 @@ from qgis.PyQt.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QTableWidgetItem,
     QToolButton,
     QTreeWidgetItem,
     QWidget,
@@ -64,7 +66,9 @@ from qgis.utils import iface
 
 from qfieldsync.core.cloud_api import CloudNetworkAccessManager, QfcError
 from qfieldsync.core.cloud_project import (
+    PROJECT_COLLABORATOR_ROLE_NAMES,
     CloudProject,
+    ProjectCollaboratorRole,
     ProjectFile,
     ProjectFileCheckout,
     ProjectType,
@@ -297,6 +301,17 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         )
         self.projectFilesTree.header().setSectionResizeMode(
             3, QHeaderView.ResizeMode.ResizeToContents
+        )
+
+        self.collaboratorsTable.horizontalHeader().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.Stretch
+        )
+        self.populate_collaborator_role_combobox(self.collaboratorRoleComboBox)
+        self.collaboratorRoleComboBox.setCurrentIndex(
+            self.collaboratorRoleComboBox.findData(ProjectCollaboratorRole.READER)
+        )
+        self.addCollaboratorButton.clicked.connect(
+            lambda: self.on_add_collaborator_button_clicked()
         )
 
         self.update_ui_state()
@@ -949,6 +964,174 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         self.network_manager.projects_cache.get_project_files(
             self.current_cloud_project.id
         )
+
+        self.update_collaborators_tab()
+
+    def update_collaborators_tab(self) -> None:
+        assert self.current_cloud_project
+
+        can_manage_collaborators = can_update_project(self.current_cloud_project)
+        self.projectTabs.setTabEnabled(3, can_manage_collaborators)
+        self.collaboratorsTable.setRowCount(0)
+        self.collaboratorUsernameLineEdit.clear()
+
+        if can_manage_collaborators:
+            if (
+                self.current_cloud_project.owner
+                == self.network_manager.user_details.get("username")
+                and not self.current_cloud_project.is_public
+            ):
+                self.projectTabs.setTabEnabled(3, False)
+
+                project_id = self.current_cloud_project.id
+                reply = self.network_manager.get_subscription_information(
+                    self.current_cloud_project.owner
+                )
+                reply.finished.connect(
+                    lambda: self.on_get_subscription_information_finished(
+                        reply, project_id
+                    )
+                )
+            else:
+                self.refresh_collaborators()
+
+    def on_get_subscription_information_finished(
+        self, reply: QNetworkReply, project_id: str
+    ) -> None:
+        if (
+            not self.current_cloud_project
+            or self.current_cloud_project.id != project_id
+        ):
+            return
+
+        try:
+            subscription_information = self.network_manager.json_object(reply)
+        except QfcError:
+            subscription_information = {}
+
+        if subscription_information.get("plan_code") == "community":
+            return
+
+        self.projectTabs.setTabEnabled(3, True)
+        self.refresh_collaborators()
+
+    def populate_collaborator_role_combobox(self, combobox: QComboBox) -> None:
+        for role, label in PROJECT_COLLABORATOR_ROLE_NAMES.items():
+            combobox.addItem(label, role)
+
+    def refresh_collaborators(self) -> None:
+        assert self.current_cloud_project
+
+        project_id = self.current_cloud_project.id
+        self.projectCollaboratorsTab.setEnabled(False)
+
+        reply = self.network_manager.get_project_collaborators(project_id)
+        reply.finished.connect(
+            lambda: self.on_get_collaborators_finished(reply, project_id)
+        )
+
+    def on_get_collaborators_finished(
+        self, reply: QNetworkReply, project_id: str
+    ) -> None:
+        if (
+            not self.current_cloud_project
+            or self.current_cloud_project.id != project_id
+        ):
+            return
+
+        self.projectCollaboratorsTab.setEnabled(True)
+
+        try:
+            collaborators = self.network_manager.json_array(reply)
+        except QfcError as err:
+            self.set_feedback(
+                self.tr("Obtaining project collaborators failed: {}").format(err)
+            )
+            return
+
+        self.collaboratorsTable.setRowCount(len(collaborators))
+        for row_idx, collaborator in enumerate(collaborators):
+            username = collaborator["collaborator"]
+            self.collaboratorsTable.setItem(row_idx, 0, QTableWidgetItem(username))
+
+            role_combobox = QComboBox()
+            self.populate_collaborator_role_combobox(role_combobox)
+            role_combobox.setCurrentIndex(
+                role_combobox.findData(ProjectCollaboratorRole(collaborator["role"]))
+            )
+            role_combobox.currentIndexChanged.connect(
+                self.on_collaborator_role_changed(project_id, username, role_combobox)
+            )
+            self.collaboratorsTable.setCellWidget(row_idx, 1, role_combobox)
+
+        self.collaboratorsTable.resizeColumnToContents(1)
+
+    @closure
+    def on_collaborator_role_changed(
+        self, project_id: str, username: str, role_combobox: QComboBox, _index: int
+    ) -> None:
+        self.projectCollaboratorsTab.setEnabled(False)
+
+        reply = self.network_manager.update_project_collaborator(
+            project_id, username, role_combobox.currentData()
+        )
+        reply.finished.connect(
+            lambda: self.on_update_collaborator_finished(reply, project_id)
+        )
+
+    def on_update_collaborator_finished(
+        self, reply: QNetworkReply, project_id: str
+    ) -> None:
+        if (
+            not self.current_cloud_project
+            or self.current_cloud_project.id != project_id
+        ):
+            return
+
+        try:
+            self.network_manager.json_object(reply)
+            self.set_feedback(None)
+        except QfcError as err:
+            self.set_feedback(self.tr("Updating collaborator failed: {}").format(err))
+
+        self.refresh_collaborators()
+
+    def on_add_collaborator_button_clicked(self) -> None:
+        assert self.current_cloud_project
+
+        username = self.collaboratorUsernameLineEdit.text().strip()
+        if not username:
+            return
+
+        project_id = self.current_cloud_project.id
+        self.projectCollaboratorsTab.setEnabled(False)
+
+        reply = self.network_manager.add_project_collaborator(
+            project_id, username, self.collaboratorRoleComboBox.currentData()
+        )
+        reply.finished.connect(
+            lambda: self.on_add_collaborator_finished(reply, project_id)
+        )
+
+    def on_add_collaborator_finished(
+        self, reply: QNetworkReply, project_id: str
+    ) -> None:
+        if (
+            not self.current_cloud_project
+            or self.current_cloud_project.id != project_id
+        ):
+            return
+
+        try:
+            self.network_manager.json_object(reply)
+        except QfcError as err:
+            self.projectCollaboratorsTab.setEnabled(True)
+            self.set_feedback(self.tr("Adding collaborator failed: {}").format(err))
+            return
+
+        self.set_feedback(None)
+        self.collaboratorUsernameLineEdit.clear()
+        self.refresh_collaborators()
 
     def show_create_project(self):
         self.projectsTable.clearSelection()
