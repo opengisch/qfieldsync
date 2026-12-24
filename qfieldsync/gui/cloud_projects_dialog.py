@@ -882,11 +882,6 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         self.projectTabs.setTabEnabled(1, True)
         self.projectTabs.setTabEnabled(2, True)
 
-        can_manage_collaborators = can_update_project(self.current_cloud_project)
-        self.projectTabs.setTabEnabled(3, can_manage_collaborators)
-        self.collaboratorsTable.setRowCount(0)
-        self.collaboratorUsernameLineEdit.clear()
-
         self.projectNameLineEdit.setText(self.current_cloud_project.name)
         self.projectNameLineEdit.setReadOnly(
             not can_update_project(self.current_cloud_project)
@@ -957,6 +952,16 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         self.network_manager.projects_cache.get_project_files(
             self.current_cloud_project.id
         )
+
+        self.update_collaborators_tab()
+
+    def update_collaborators_tab(self) -> None:
+        assert self.current_cloud_project
+
+        can_manage_collaborators = can_update_project(self.current_cloud_project)
+        self.projectTabs.setTabEnabled(3, can_manage_collaborators)
+        self.collaboratorsTable.setRowCount(0)
+        self.collaboratorUsernameLineEdit.clear()
 
         if can_manage_collaborators:
             if (
