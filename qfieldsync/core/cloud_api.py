@@ -56,7 +56,11 @@ from qgis.PyQt.QtNetwork import (
     QNetworkRequest,
 )
 
-from qfieldsync.core.cloud_project import CloudProject, ProjectType
+from qfieldsync.core.cloud_project import (
+    CloudProject,
+    ProjectCollaboratorRole,
+    ProjectType,
+)
 from qfieldsync.core.preferences import Preferences
 from qfieldsync.utils.qt_utils import strip_html
 
@@ -618,26 +622,26 @@ class CloudNetworkAccessManager(QObject):
         return self.cloud_get(["collaborators", project_id])
 
     def add_project_collaborator(
-        self, project_id: str, username: str, role: str
+        self, project_id: str, username: str, role: ProjectCollaboratorRole
     ) -> QNetworkReply:
         """Add a user or team as collaborator to a QFieldCloud project"""
         return self.cloud_post(
             ["collaborators", project_id],
             {
                 "collaborator": username,
-                "role": role,
+                "role": role.value,
             },
         )
 
     def update_project_collaborator(
-        self, project_id: str, username: str, role: str
+        self, project_id: str, username: str, role: ProjectCollaboratorRole
     ) -> QNetworkReply:
         """Update the role of a QFieldCloud project collaborator"""
         return self.cloud_put(
             ["collaborators", project_id, username],
             {
                 "collaborator": username,
-                "role": role,
+                "role": role.value,
             },
         )
 

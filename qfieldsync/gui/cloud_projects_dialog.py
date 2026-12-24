@@ -308,7 +308,7 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         )
         self.populate_collaborator_role_combobox(self.collaboratorRoleComboBox)
         self.collaboratorRoleComboBox.setCurrentIndex(
-            self.collaboratorRoleComboBox.findData(ProjectCollaboratorRole.READER.value)
+            self.collaboratorRoleComboBox.findData(ProjectCollaboratorRole.READER)
         )
         self.addCollaboratorButton.clicked.connect(
             lambda: self.on_add_collaborator_button_clicked()
@@ -959,11 +959,48 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
         )
 
         if can_manage_collaborators:
-            self.refresh_collaborators()
+            if (
+                self.current_cloud_project.owner
+                == self.network_manager.user_details.get("username")
+                and not self.current_cloud_project.is_public
+            ):
+                self.projectTabs.setTabEnabled(3, False)
+
+                project_id = self.current_cloud_project.id
+                reply = self.network_manager.get_subscription_information(
+                    self.current_cloud_project.owner
+                )
+                reply.finished.connect(
+                    lambda: self.on_get_subscription_information_finished(
+                        reply, project_id
+                    )
+                )
+            else:
+                self.refresh_collaborators()
+
+    def on_get_subscription_information_finished(
+        self, reply: QNetworkReply, project_id: str
+    ) -> None:
+        if (
+            not self.current_cloud_project
+            or self.current_cloud_project.id != project_id
+        ):
+            return
+
+        try:
+            subscription_information = self.network_manager.json_object(reply)
+        except QfcError:
+            subscription_information = {}
+
+        if subscription_information.get("plan_code") == "community":
+            return
+
+        self.projectTabs.setTabEnabled(3, True)
+        self.refresh_collaborators()
 
     def populate_collaborator_role_combobox(self, combobox: QComboBox) -> None:
         for role, label in PROJECT_COLLABORATOR_ROLE_NAMES.items():
-            combobox.addItem(label, role.value)
+            combobox.addItem(label, role)
 
     def refresh_collaborators(self) -> None:
         assert self.current_cloud_project
@@ -1002,7 +1039,9 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
 
             role_combobox = QComboBox()
             self.populate_collaborator_role_combobox(role_combobox)
-            role_combobox.setCurrentIndex(role_combobox.findData(collaborator["role"]))
+            role_combobox.setCurrentIndex(
+                role_combobox.findData(ProjectCollaboratorRole(collaborator["role"]))
+            )
             role_combobox.currentIndexChanged.connect(
                 self.on_collaborator_role_changed(project_id, username, role_combobox)
             )
