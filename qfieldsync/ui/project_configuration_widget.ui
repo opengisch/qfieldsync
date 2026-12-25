@@ -220,26 +220,23 @@
               <string> %</string>
              </property>
              <property name="minimum">
-              <number>0</number>
+              <number>-1</number>
              </property>
              <property name="maximum">
               <number>100</number>
              </property>
              <property name="value">
-              <number>0</number>
+              <number>-1</number>
              </property>
              <property name="showClearButton">
               <bool>true</bool>
-             </property>
-             <property name="clearValue">
-              <bool>false</bool>
              </property>
             </widget>
            </item>
            <item row="3" column="0">
             <widget class="QLabel" name="imageCompressionQualityLabel">
              <property name="text">
-              <string>JPEG compression quality of image attachments</string>
+              <string>Quality of image attachments</string>
              </property>
             </widget>
            </item>
