@@ -370,9 +370,7 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
             self.__project_configuration.maximum_image_width_height
         )
 
-        self.imageCompressionQuality.setClearValueMode(
-            QgsSpinBox.ClearValueMode.CustomValue, self.tr("No compression")
-        )
+        self.imageCompressionQuality.setClearValue(-1, self.tr("Default"))
         self.imageCompressionQuality.setValue(
             self.__project_configuration.image_compression_quality
         )
@@ -628,8 +626,10 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
 
     def _update_image_size_estimate(self):
         max_size = self.maximumImageWidthHeight.value()
-        # QField saves resized images with a quality of 90 when no compression is set
-        quality = self.imageCompressionQuality.value() or 90
+        quality = self.imageCompressionQuality.value()
+        if quality < 0:
+            # QField saves resized images with a quality of 90 by default
+            quality = 90
 
         self.imageSizeEstimateLabel.setVisible(max_size > 0)
         self.imageSizeEstimateLabel.setText(
