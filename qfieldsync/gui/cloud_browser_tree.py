@@ -89,7 +89,6 @@ class QFieldCloudRootItem(QgsDataCollectionItem):
         items = []
 
         if not self.network_manager.is_authenticated():
-            CloudLoginDialog.show_auth_dialog(self.network_manager)
             self.setState(QgsDataItem.State.Populating)
             return []
 
@@ -290,7 +289,9 @@ class QFieldCloudItemGuiProvider(QgsDataItemGuiProvider):
     def refresh_cloud_projects(self):
         if not self.network_manager.is_authenticated():
             CloudLoginDialog.show_auth_dialog(
-                self.network_manager, self._on_refresh_after_login
+                self.network_manager,
+                self._on_refresh_after_login,
+                parent=iface.mainWindow(),
             )
             return
 
