@@ -43,7 +43,6 @@ from qfieldsync.core.cloud_api import CloudNetworkAccessManager, QfcError
 from qfieldsync.core.cloud_converter import CloudConverter
 from qfieldsync.core.cloud_project import CloudProject, ProjectType
 from qfieldsync.core.preferences import Preferences
-from qfieldsync.gui.cloud_login_dialog import CloudLoginDialog
 from qfieldsync.gui.storage_widget import StorageWidget
 from qfieldsync.utils.cloud_utils import (
     LocalDirFeedback,
@@ -77,13 +76,6 @@ class CloudCreateProjectWidget(QWidget, WidgetUi):
         self.project = project
         self.qfield_preferences = Preferences()
         self.network_manager = network_manager
-
-        if not self.network_manager.is_authenticated():
-            CloudLoginDialog.show_auth_dialog(
-                self.network_manager, lambda: self.close(), None, parent=self
-            )
-        else:
-            self.network_manager.projects_cache.refresh()
 
         self.cancelButton.clicked.connect(self.on_cancel_button_clicked)
         self.nextButton.clicked.connect(self.on_next_button_clicked)
