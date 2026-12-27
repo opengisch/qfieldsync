@@ -378,7 +378,9 @@ class QFieldSync:
     def open_cloud_synchronize_dialog(self):
         if not self.network_manager.is_authenticated():
             CloudLoginDialog.show_auth_dialog(
-                self.network_manager, lambda: self.show_cloud_synchronize_dialog()
+                self.network_manager,
+                lambda: self.show_cloud_synchronize_dialog(),
+                parent=self.iface.mainWindow(),
             )
         else:
             self.show_cloud_synchronize_dialog()

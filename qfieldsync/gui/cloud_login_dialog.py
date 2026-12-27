@@ -74,25 +74,28 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
         rejected_cb: Optional[Callable] = None,
         parent: Optional[QWidget] = None,
     ):
-        if CloudLoginDialog.instance:
-            CloudLoginDialog.instance.show()
-            CloudLoginDialog.instance.raise_()
-            CloudLoginDialog.instance.activateWindow()
-            return CloudLoginDialog.instance
+        if not CloudLoginDialog.instance:
+            CloudLoginDialog.instance = CloudLoginDialog(network_manager, parent)
+            CloudLoginDialog.instance.authenticate()
 
-        CloudLoginDialog.instance = CloudLoginDialog(network_manager, parent)
-        CloudLoginDialog.instance.authenticate()
+            if accepted_cb:
+                CloudLoginDialog.instance.accepted.connect(accepted_cb)
 
-        if accepted_cb:
-            CloudLoginDialog.instance.accepted.connect(accepted_cb)
+            if rejected_cb:
+                CloudLoginDialog.instance.rejected.connect(rejected_cb)
 
-        if rejected_cb:
-            CloudLoginDialog.instance.rejected.connect(rejected_cb)
+            def on_finished(_result):
+                if CloudLoginDialog.instance:
+                    CloudLoginDialog.instance.deleteLater()
+                    CloudLoginDialog.instance = None
 
-        def on_finished(_result):
-            CloudLoginDialog.instance = None
+            CloudLoginDialog.instance.finished.connect(on_finished)
+        elif parent:
+            CloudLoginDialog.setParent(parent)
 
-        CloudLoginDialog.instance.finished.connect(on_finished)
+        CloudLoginDialog.instance.show()
+        CloudLoginDialog.instance.raise_()
+        CloudLoginDialog.instance.activateWindow()
 
         return CloudLoginDialog.instance
 
@@ -104,6 +107,8 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
         """Constructor."""
         super().__init__(parent=parent)
         self.setupUi(self)
+        self.setModal(True)
+
         self.preferences = Preferences()
         self.network_manager = network_manager
 
