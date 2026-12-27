@@ -331,10 +331,8 @@ class CloudNetworkAccessManager(QObject):
         return payload
 
     @staticmethod
-    def server_urls() -> list[str]:
-        return [
-            "https://app.qfield.cloud/",
-        ]
+    def default_server_url() -> str:
+        return "https://app.qfield.cloud/"
 
     def get_username(self) -> Optional[str]:
         if self.auth_method == CloudAuthMethod.NONE:

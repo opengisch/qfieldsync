@@ -1403,7 +1403,7 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
                 )
             )
 
-            if self.network_manager.url == self.network_manager.server_urls()[0]:
+            if self.network_manager.url == self.network_manager.default_server_url():
                 self.welcomeLabel.setToolTip(
                     self.tr("You are signed in with this username.")
                 )
