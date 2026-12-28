@@ -74,8 +74,8 @@ class DummyNetworkManager(QObject):
             }
         ]
 
-    def server_urls(self) -> list[Any]:
-        return [self.url]
+    def default_server_url(self) -> str:
+        return DummyNetworkManager.url
 
     def set_url(self, server_url: str) -> None:
         self.url = server_url
