@@ -424,7 +424,7 @@ class CloudNetworkAccessManager(QObject):
 
     def set_url(self, server_url: str) -> None:
         if not server_url:
-            server_url = CloudNetworkAccessManager.server_urls()[0]
+            server_url = CloudNetworkAccessManager.default_server_url()
 
         # Assume the URL has a scheme or at least starts with leading //.
         p = urlparse(server_url)
