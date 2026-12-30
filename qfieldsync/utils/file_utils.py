@@ -305,7 +305,14 @@ def estimate_jpeg_size(width: int, height: int, quality: int) -> int:
     """
     Estimate the upper file size in bytes of a JPEG photo.
 
-    The bits per pixel values were measured on detailed phone and camera photos.
+    The bits per pixel values were measured with these steps:
+    - take phone and camera photos, and the 24 Kodak test photos
+      (https://r0k.us/graphics/kodak/)
+    - resize them to maximum sizes from 800 to 3000 pixels, smaller photos are kept
+      as is
+    - save each one as JPEG with Qt, like QField does, at every quality listed below
+    - divide the file size in bits by the square of the longest side
+    - keep the highest value for each quality, rounded up to one decimal
     """
     bits_per_pixel = [
         (1, 0.2),
@@ -318,8 +325,8 @@ def estimate_jpeg_size(width: int, height: int, quality: int) -> int:
         (70, 1.6),
         (80, 2.0),
         (90, 2.8),
-        (95, 3.8),
-        (100, 6.6),
+        (95, 4.3),
+        (100, 9.1),
     ]
     quality = max(1, min(quality, 100))
 
