@@ -33,7 +33,7 @@ from qgis.core import (
     QgsProject,
     QgsProviderRegistry,
 )
-from qgis.PyQt.QtCore import QDir, QObject
+from qgis.PyQt.QtCore import QCoreApplication, QDir
 
 from qfieldsync.core.preferences import Preferences
 from qfieldsync.utils.file_utils import calc_etag
@@ -61,11 +61,15 @@ class ProjectCollaboratorRole(str, Enum):
 
 
 PROJECT_COLLABORATOR_ROLE_NAMES = {
-    ProjectCollaboratorRole.ADMIN: QObject().tr("Admin"),
-    ProjectCollaboratorRole.MANAGER: QObject().tr("Manager"),
-    ProjectCollaboratorRole.EDITOR: QObject().tr("Editor"),
-    ProjectCollaboratorRole.REPORTER: QObject().tr("Reporter"),
-    ProjectCollaboratorRole.READER: QObject().tr("Reader"),
+    ProjectCollaboratorRole.ADMIN: QCoreApplication.translate("QFieldSync", "Admin"),
+    ProjectCollaboratorRole.MANAGER: QCoreApplication.translate(
+        "QFieldSync", "Manager"
+    ),
+    ProjectCollaboratorRole.EDITOR: QCoreApplication.translate("QFieldSync", "Editor"),
+    ProjectCollaboratorRole.REPORTER: QCoreApplication.translate(
+        "QFieldSync", "Reporter"
+    ),
+    ProjectCollaboratorRole.READER: QCoreApplication.translate("QFieldSync", "Reader"),
 }
 
 

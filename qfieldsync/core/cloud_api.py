@@ -645,6 +645,24 @@ class CloudNetworkAccessManager(QObject):
             },
         )
 
+    def remove_project_collaborator(
+        self, project_id: str, username: str
+    ) -> QNetworkReply:
+        """Remove a collaborator from a QFieldCloud project"""
+        return self.cloud_delete(["collaborators", project_id, username])
+
+    def search_users(self, query: str, project_id: str) -> QNetworkReply:
+        """Search users and teams that can be added as collaborators to a QFieldCloud project"""
+        return self.cloud_get(
+            "users",
+            params={
+                "q": query,
+                "project": project_id,
+                "exclude_organizations": "1",
+                "exclude_teams": "0",
+            },
+        )
+
     def get_user_organizations(self, username: str) -> QNetworkReply:
         """Gets the available projects for the owner dropdown menu"""
         return self.cloud_get(["users", username, "organizations"])
