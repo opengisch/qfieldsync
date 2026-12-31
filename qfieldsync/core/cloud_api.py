@@ -342,6 +342,12 @@ class CloudNetworkAccessManager(QObject):
         else:
             raise NotImplementedError("Unknown auth method: {self.auth_method}")
 
+    def get_display_name(self) -> Optional[str]:
+        """Get the user's full name, or the username if there is no full name."""
+        full_name = (self.user_details.get("full_name") or "").strip()
+
+        return full_name or self.get_username()
+
     def auth(self) -> QgsAuthMethodConfig:
         auth_manager = QgsApplication.authManager()
 
@@ -1044,6 +1050,7 @@ class CloudNetworkAccessManager(QObject):
         self.user_details = {
             "username": payload["username"],
             "avatar_url": payload["avatar_url"],
+            "full_name": payload.get("full_name", ""),
         }
         if payload["avatar_url"]:
             suffix = payload["avatar_url"].rsplit(".")[-1]
@@ -1080,6 +1087,7 @@ class CloudNetworkAccessManager(QObject):
         self.user_details = {
             "username": payload["username"],
             "avatar_url": payload["avatar_url"],
+            "full_name": payload.get("full_name", ""),
         }
 
         if payload["avatar_url"]:
