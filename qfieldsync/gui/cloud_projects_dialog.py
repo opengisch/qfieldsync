@@ -20,6 +20,7 @@
  ***************************************************************************/
 """
 
+import html
 import os
 from pathlib import Path
 from typing import Optional
@@ -1397,20 +1398,24 @@ class CloudProjectsDialog(QDialog, CloudProjectsDialogUi):
             pixmap = rounded_pixmap(avatar_filename, self.avatarButton.height())
             self.avatarButton.setIcon(QIcon(pixmap))
 
+            username = self.network_manager.get_username()
+            display_name = html.escape(self.network_manager.get_display_name() or "")
             self.welcomeLabel.setText(
                 self.tr("Greetings {}.").format(
-                    f'<a href="{self.network_manager.url}">{self.network_manager.get_username()}</a>'
+                    f'<a href="{self.network_manager.url}">{display_name}</a>'
                 )
             )
 
             if self.network_manager.url == self.network_manager.server_urls()[0]:
                 self.welcomeLabel.setToolTip(
-                    self.tr("You are signed in with this username.")
+                    self.tr('You are signed in with the username "{}".').format(
+                        username
+                    )
                 )
             else:
                 self.welcomeLabel.setToolTip(
-                    self.tr("You are signed in with this username at {}.").format(
-                        self.network_manager.url
+                    self.tr('You are signed in with the username "{}" at {}.').format(
+                        username, self.network_manager.url
                     )
                 )
         else:
