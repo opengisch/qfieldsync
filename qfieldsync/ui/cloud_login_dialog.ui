@@ -267,6 +267,16 @@
     </widget>
    </item>
    <item>
+    <widget class="QCheckBox" name="rememberMeCheckBox">
+     <property name="toolTip">
+      <string>Store QFieldCloud credentials and automatically sign in on QGIS startup.</string>
+     </property>
+     <property name="text">
+      <string>Stay signed in</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <spacer name="spacer">
      <property name="orientation">
       <enum>Qt::Vertical</enum>
@@ -280,12 +290,15 @@
     </spacer>
    </item>
    <item>
-    <widget class="QCheckBox" name="rememberMeCheckBox">
-     <property name="toolTip">
-      <string>Store QFieldCloud credentials and automatically sign in on QGIS startup.</string>
+    <widget class="QToolButton" name="switchServerButton">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+       <horstretch>1</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
      </property>
      <property name="text">
-      <string>Stay signed in</string>
+      <string>Use a different server</string>
      </property>
     </widget>
    </item>

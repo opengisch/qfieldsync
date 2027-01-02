@@ -101,7 +101,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
 
         return CloudLoginDialog.instance
 
-    def __init__(
+    def __init__(  # noqa: PLR0915
         self,
         network_manager: CloudNetworkAccessManager,
         parent: Optional[QWidget] = None,
@@ -147,16 +147,26 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
         )
         self.on_server_url_focus_changed(False)
 
+        self.serverUrlButton.clicked.connect(self.on_server_url_button_clicked)
+
+        self.switchServerButton.setAutoRaise(True)
+        self.switchServerButton.clicked.connect(self.on_switch_server_button_clicked)
+
         cfg = self.network_manager.auth()
         current_server = cfg.uri() or self.network_manager.url
         if current_server != self.network_manager.default_server_url():
             self.serverUrlLineEdit.setText(cfg.uri() or self.network_manager.url)
+            self.serverUrlLineEdit.setVisible(True)
+            self.serverUrlButton.setVisible(True)
+            self.switchServerButton.setVisible(False)
+        else:
+            self.serverUrlLineEdit.setText("")
+            self.serverUrlLineEdit.setVisible(False)
+            self.serverUrlButton.setVisible(False)
+            self.switchServerButton.setVisible(True)
 
         self.serverUrlLineEdit.installEventFilter(self)
         self.serverUrlLineEdit.textChanged.connect(self.on_server_url_text_changed)
-
-        self.serverUrlButton.setAutoRaise(True)
-        self.serverUrlButton.clicked.connect(self.on_server_url_button_clicked)
 
         if self.network_manager == CloudAuthMethod.CREDENTIALS:
             self.usernameLineEdit.setText(cfg.config("username"))
@@ -232,6 +242,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
     def fetch_server_auth_capabilities(self) -> None:
         """Fetches the provided server authentication method capabilities."""
         self.clear_login_widgets()
+        self.switchServerButton.setEnabled(False)
         self.network_manager.set_url(self.current_server_url())
         self.auth_methods_reply = self.network_manager.get_auth_capabilities()
         self.auth_methods_reply.finished.connect(self.on_fetch_auth_methods_finished)
@@ -248,6 +259,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
         self.ssoLoginOngoingGroupBox.hide()
 
         self.clear_login_widgets()
+        self.switchServerButton.setEnabled(True)
 
         has_credentials = False
 
@@ -398,13 +410,19 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
 
         self.serverUrlLineEdit.setPalette(palette)
 
+    def on_switch_server_button_clicked(self) -> None:
+        self.serverUrlLineEdit.setVisible(True)
+        self.serverUrlButton.setVisible(True)
+        self.serverUrlLineEdit.setFocus()
+        self.switchServerButton.setVisible(False)
+
     def on_server_url_button_clicked(self) -> None:
         menu = QMenu(self.serverUrlButton)
 
         action = QAction(
             f"{self.network_manager.default_server_url()} ({self.tr('default')})", menu
         )
-        action.triggered.connect(lambda: self.serverUrlLineEdit.setText(""))
+        action.triggered.connect(lambda: self.on_server_url_button_action_triggered(""))
         menu.addAction(action)
 
         history_urls = self.preferences.value("qfieldCloudServerUrlsHistory") or []
@@ -415,13 +433,18 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             for url in history_urls:
                 action = QAction(url, menu)
                 action.triggered.connect(
-                    lambda checked, server_url=url: self.serverUrlLineEdit.setText(  # noqa: ARG005
-                        server_url
+                    lambda checked, server_url=url: (  # noqa: ARG005
+                        self.on_server_url_button_action_triggered(server_url)
                     )
                 )
                 menu.addAction(action)
 
         menu.popup(self.serverUrlButton.pos())
+
+    def on_server_url_button_action_triggered(self, action_url: str) -> None:
+        self.serverUrlLineEdit.setText(action_url)
+        self._fetch_auth_methods_timer.stop()
+        self.fetch_server_auth_capabilities()
 
     def on_credentials_login_button_clicked(self) -> None:
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
