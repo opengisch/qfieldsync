@@ -252,7 +252,6 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             auth_methods = self.network_manager.json_array(self.auth_methods_reply)
         except QfcError:
             self.signInUsernameGroupBox.setEnabled(True)
-            self.usernameLineEdit.setFocus()
             return
 
         self.signInUsernameGroupBox.setEnabled(True)
@@ -289,8 +288,6 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             )
             self.signInUsernameGroupBox.layout().addRow(login_button)
             self._sso_login_buttons.append(login_button)
-
-        self.usernameLineEdit.setFocus()
 
     def set_sso_provider_button_style(
         self, style_data: dict[str, str], button: QPushButton
@@ -377,14 +374,17 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             self.activateWindow()
 
     def current_server_url(self) -> None:
-        if (
-            self.serverUrlLineEdit.text()
-            and self.serverUrlLineEdit.text()
-            != self.network_manager.default_server_url()
-        ):
-            return self.serverUrlLineEdit.text()
+        server_url = self.serverUrlLineEdit.text().strip()
+        if not server_url:
+            return self.network_manager.default_server_url()
 
-        return self.network_manager.default_server_url()
+        parsed_url = urlparse(server_url)
+        if parsed_url.scheme and not parsed_url.netloc:
+            return self.network_manager.default_server_url()
+        elif not parsed_url.scheme:
+            server_url = f"https://{server_url}"
+
+        return server_url
 
     def on_server_url_text_changed(self) -> None:
         """
@@ -392,13 +392,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
         Using a timer, doing nothing if the timer is already programmed.
         Called when server URL text changed event happens.
         """
-        server_url = self.current_server_url()
-        result = urlparse(server_url)
-        if all([result.scheme, result.netloc]):
-            if self._fetch_auth_methods_timer.isActive():
-                return
-
-            self._fetch_auth_methods_timer.start()
+        self._fetch_auth_methods_timer.start()
 
     def on_server_url_focus_changed(self, focused: bool) -> None:
         palette = self.usernameLineEdit.palette()
