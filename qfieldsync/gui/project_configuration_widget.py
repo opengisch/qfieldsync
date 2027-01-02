@@ -59,6 +59,7 @@ from qfieldsync.gui.map_overlay_configuration_widget import (
     MapOverlayConfigurationWidget,
 )
 from qfieldsync.gui.mapthemes_config_widget import MapThemesConfigWidget
+from qfieldsync.utils.file_utils import estimate_jpeg_size, filesizeformat10
 
 WidgetUi, _ = loadUiType(
     os.path.join(os.path.dirname(__file__), "../ui/project_configuration_widget.ui")
@@ -369,6 +370,19 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
             self.__project_configuration.maximum_image_width_height
         )
 
+        self.imageCompressionQuality.setClearValue(-1, self.tr("Default"))
+        self.imageCompressionQuality.setValue(
+            self.__project_configuration.image_compression_quality
+        )
+
+        self.maximumImageWidthHeight.valueChanged.connect(
+            self._update_image_size_estimate
+        )
+        self.imageCompressionQuality.valueChanged.connect(
+            self._update_image_size_estimate
+        )
+        self._update_image_size_estimate()
+
         tiles_size_index = self.baseMapTileSizeComboBox.findText(
             str(self.__project_configuration.base_map_tile_size)
         )
@@ -516,6 +530,10 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
             self.maximumImageWidthHeight.value()
         )
 
+        self.__project_configuration.image_compression_quality = (
+            self.imageCompressionQuality.value()
+        )
+
         self.__project_configuration.offline_copy_only_aoi = (
             self.onlyOfflineCopyFeaturesInAoi.isChecked()
         )
@@ -605,6 +623,20 @@ class ProjectConfigurationWidget(WidgetUi, QgsPanelWidget):
 
     def _on_force_auto_push_clicked(self, checked):
         self.forceAutoPushInterval.setEnabled(checked)
+
+    def _update_image_size_estimate(self):
+        max_size = self.maximumImageWidthHeight.value()
+        quality = self.imageCompressionQuality.value()
+        if quality < 0:
+            # QField saves resized images with a quality of 90 by default
+            quality = 90
+
+        self.imageSizeEstimateLabel.setVisible(max_size > 0)
+        self.imageSizeEstimateLabel.setText(
+            self.tr(
+                "Based on your settings, still images will weigh up to around {}"
+            ).format(filesizeformat10(estimate_jpeg_size(max_size, max_size, quality)))
+        )
 
     def _on_base_map_type_changed(self):
         self.baseMapLayerLabel.setVisible(self.singleLayerRadioButton.isChecked())
