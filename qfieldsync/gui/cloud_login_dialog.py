@@ -26,15 +26,17 @@ from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
 from qgis.core import Qgis
-from qgis.PyQt.QtCore import Qt, QTimer
-from qgis.PyQt.QtGui import QCursor, QIcon, QMovie, QPainter, QPixmap
+from qgis.PyQt.QtCore import QEvent, QObject, Qt, QTimer
+from qgis.PyQt.QtGui import QCursor, QIcon, QMovie, QPainter, QPalette, QPixmap
 from qgis.PyQt.QtNetwork import QNetworkReply
 from qgis.PyQt.QtSvg import QSvgRenderer
 from qgis.PyQt.QtWidgets import (
+    QAction,
     QApplication,
     QDialog,
     QDialogButtonBox,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPushButton,
     QWidget,
@@ -99,18 +101,21 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
 
         return CloudLoginDialog.instance
 
-    def __init__(
+    def __init__(  # noqa: PLR0915
         self,
         network_manager: CloudNetworkAccessManager,
         parent: Optional[QWidget] = None,
     ) -> None:
         """Constructor."""
         super().__init__(parent=parent)
+
         self.setupUi(self)
         self.setModal(True)
 
         self.preferences = Preferences()
         self.network_manager = network_manager
+
+        self.qfieldCloudIntro.setMargin(10)
 
         self.buttonBox.setEnabled(False)
         self.buttonBox.hide()
@@ -135,20 +140,33 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             self.on_cancel_button_clicked
         )
 
-        self.loginFormGroup.setVisible(False)
         self.signInUsernameGroupBox.setEnabled(False)
 
-        default_urls = list(self.network_manager.server_urls())
-        history_urls = self.preferences.value("qfieldCloudServerUrlsHistory") or []
+        self.serverUrlLineEdit.setPlaceholderText(
+            f"{self.network_manager.default_server_url()} ({self.tr('default')})"
+        )
+        self.on_server_url_focus_changed(False)
 
-        combined_urls = set(default_urls + history_urls)
+        self.serverUrlButton.clicked.connect(self.on_server_url_button_clicked)
 
-        for url in combined_urls:
-            self.serverUrlCmb.addItem(url)
+        self.switchServerButton.setAutoRaise(True)
+        self.switchServerButton.clicked.connect(self.on_switch_server_button_clicked)
 
         cfg = self.network_manager.auth()
-        self.serverUrlCmb.setCurrentText(cfg.uri() or self.network_manager.url)
-        self.serverUrlCmb.editTextChanged.connect(self.on_server_url_edit_text_changed)
+        current_server = cfg.uri() or self.network_manager.url
+        if current_server != self.network_manager.default_server_url():
+            self.serverUrlLineEdit.setText(cfg.uri() or self.network_manager.url)
+            self.serverUrlLineEdit.setVisible(True)
+            self.serverUrlButton.setVisible(True)
+            self.switchServerButton.setVisible(False)
+        else:
+            self.serverUrlLineEdit.setText("")
+            self.serverUrlLineEdit.setVisible(False)
+            self.serverUrlButton.setVisible(False)
+            self.switchServerButton.setVisible(True)
+
+        self.serverUrlLineEdit.installEventFilter(self)
+        self.serverUrlLineEdit.textChanged.connect(self.on_server_url_text_changed)
 
         if self.network_manager == CloudAuthMethod.CREDENTIALS:
             self.usernameLineEdit.setText(cfg.config("username"))
@@ -168,9 +186,6 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             )
         )
         self.qfieldCloudIcon.setMinimumSize(175, 180)
-        self.qfieldCloudIcon.mouseDoubleClickEvent = lambda _event: (
-            self.toggle_server_url_visibility()
-        )
         self.rejected.connect(self.on_rejected)
         self.hide()
 
@@ -195,14 +210,20 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
 
         self.fetch_server_auth_capabilities()
 
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
+        if obj == self.serverUrlLineEdit:
+            if event.type() == QEvent.Type.FocusIn:
+                self.on_server_url_focus_changed(True)
+            elif event.type() == QEvent.Type.FocusOut:
+                self.on_server_url_focus_changed(False)
+
+        return super().eventFilter(obj, event)
+
     def on_rejected(self) -> None:
         QApplication.restoreOverrideCursor()
         if self.parent():
             self.parent().setEnabled(True)
             self.setEnabled(True)
-
-    def toggle_server_url_visibility(self) -> None:
-        self.loginFormGroup.setVisible(not self.loginFormGroup.isVisible())
 
     def clear_login_widgets(self) -> None:
         # disable credentials inputs
@@ -221,7 +242,8 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
     def fetch_server_auth_capabilities(self) -> None:
         """Fetches the provided server authentication method capabilities."""
         self.clear_login_widgets()
-        self.network_manager.set_url(self.serverUrlCmb.currentText())
+        self.switchServerButton.setEnabled(False)
+        self.network_manager.set_url(self.current_server_url())
         self.auth_methods_reply = self.network_manager.get_auth_capabilities()
         self.auth_methods_reply.finished.connect(self.on_fetch_auth_methods_finished)
 
@@ -230,12 +252,14 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             auth_methods = self.network_manager.json_array(self.auth_methods_reply)
         except QfcError:
             self.signInUsernameGroupBox.setEnabled(True)
+            self.usernameLineEdit.setFocus()
             return
 
         self.signInUsernameGroupBox.setEnabled(True)
         self.ssoLoginOngoingGroupBox.hide()
 
         self.clear_login_widgets()
+        self.switchServerButton.setEnabled(True)
 
         has_credentials = False
 
@@ -265,6 +289,8 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             )
             self.signInUsernameGroupBox.layout().addRow(login_button)
             self._sso_login_buttons.append(login_button)
+
+        self.usernameLineEdit.setFocus()
 
     def set_sso_provider_button_style(
         self, style_data: dict[str, str], button: QPushButton
@@ -350,13 +376,23 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             self.raise_()
             self.activateWindow()
 
-    def on_server_url_edit_text_changed(self) -> None:
+    def current_server_url(self) -> None:
+        if (
+            self.serverUrlLineEdit.text()
+            and self.serverUrlLineEdit.text()
+            != self.network_manager.default_server_url()
+        ):
+            return self.serverUrlLineEdit.text()
+
+        return self.network_manager.default_server_url()
+
+    def on_server_url_text_changed(self) -> None:
         """
         Triggers an upcoming fetch of QFC auth capabilities, in the near future.
         Using a timer, doing nothing if the timer is already programmed.
         Called when server URL text changed event happens.
         """
-        server_url = self.serverUrlCmb.currentText()
+        server_url = self.current_server_url()
         result = urlparse(server_url)
         if all([result.scheme, result.netloc]):
             if self._fetch_auth_methods_timer.isActive():
@@ -364,13 +400,59 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
 
             self._fetch_auth_methods_timer.start()
 
+    def on_server_url_focus_changed(self, focused: bool) -> None:
+        palette = self.usernameLineEdit.palette()
+        if not focused:
+            palette.setColor(
+                QPalette.ColorRole.PlaceholderText,
+                palette.color(QPalette.ColorRole.Text),
+            )
+
+        self.serverUrlLineEdit.setPalette(palette)
+
+    def on_switch_server_button_clicked(self) -> None:
+        self.serverUrlLineEdit.setVisible(True)
+        self.serverUrlButton.setVisible(True)
+        self.serverUrlLineEdit.setFocus()
+        self.switchServerButton.setVisible(False)
+
+    def on_server_url_button_clicked(self) -> None:
+        menu = QMenu(self.serverUrlButton)
+
+        action = QAction(
+            f"{self.network_manager.default_server_url()} ({self.tr('default')})", menu
+        )
+        action.triggered.connect(lambda: self.on_server_url_button_action_triggered(""))
+        menu.addAction(action)
+
+        history_urls = self.preferences.value("qfieldCloudServerUrlsHistory") or []
+        history_urls.remove(self.network_manager.default_server_url())
+        if history_urls:
+            menu.addSeparator()
+
+            for url in history_urls:
+                action = QAction(url, menu)
+                action.triggered.connect(
+                    lambda checked, server_url=url: (  # noqa: ARG005
+                        self.on_server_url_button_action_triggered(server_url)
+                    )
+                )
+                menu.addAction(action)
+
+        menu.popup(self.serverUrlButton.pos())
+
+    def on_server_url_button_action_triggered(self, action_url: str) -> None:
+        self.serverUrlLineEdit.setText(action_url)
+        self._fetch_auth_methods_timer.stop()
+        self.fetch_server_auth_capabilities()
+
     def on_credentials_login_button_clicked(self) -> None:
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
 
         self.buttonBox.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
         self.rememberMeCheckBox.setEnabled(False)
 
-        server_url = self.serverUrlCmb.currentText()
+        server_url = self.current_server_url()
         username = self.usernameLineEdit.text()
         password = self.passwordLineEdit.text()
         remember_me = self.rememberMeCheckBox.isChecked()
@@ -397,7 +479,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             self.buttonBox.button(QDialogButtonBox.StandardButton.Ok).setEnabled(True)
             return
 
-        current_url = self.serverUrlCmb.currentText().strip()
+        current_url = self.current_server_url()
         if current_url:
             history = self.preferences.value("qfieldCloudServerUrlsHistory") or []
             if current_url not in history:
@@ -424,7 +506,7 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
             )
             return
 
-        server_url = self.serverUrlCmb.currentText()
+        server_url = self.current_server_url()
         auth_config = build_oauth2_auth_config(
             provider_data,
             server_url,
