@@ -426,7 +426,10 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
         menu.addAction(action)
 
         history_urls = self.preferences.value("qfieldCloudServerUrlsHistory") or []
-        history_urls.remove(self.network_manager.default_server_url())
+
+        if self.network_manager.default_server_url() in history_urls:
+            history_urls.remove(self.network_manager.default_server_url())
+
         if history_urls:
             menu.addSeparator()
 
@@ -438,6 +441,14 @@ class CloudLoginDialog(QDialog, CloudLoginDialogUi):
                     )
                 )
                 menu.addAction(action)
+
+        menu.addSeparator()
+        action = QAction(self.tr("Clear History"), menu)
+        action.setEnabled(len(history_urls) > 0)
+        action.triggered.connect(
+            lambda: self.preferences.set_value("qfieldCloudServerUrlsHistory", [])
+        )
+        menu.addAction(action)
 
         menu.popup(self.serverUrlButton.pos())
 
